@@ -11,7 +11,6 @@ This module creates following resources.
 - `aws_vpc_ipv4_cidr_block_association` (optional)
 - `aws_vpc_ipv6_cidr_block_association` (optional)
 - `aws_vpclattice_service_network_vpc_association` (optional)
-- Dedicated service network security group (optional, through `../security-group`)
 - `aws_route53_zone_association` (optional)
 - `aws_route53_resolver_config` (optional)
 - `aws_route53_resolver_dnssec_config` (optional)
