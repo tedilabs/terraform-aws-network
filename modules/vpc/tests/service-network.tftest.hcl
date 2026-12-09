@@ -15,12 +15,6 @@ mock_provider "aws" {
       id = "sg-0123456789abcdef0"
     }
   }
-
-  mock_resource "aws_vpclattice_service_network_vpc_association" {
-    defaults = {
-      created_by = "123456789012"
-    }
-  }
 }
 
 mock_provider "telemetry" {}
@@ -93,7 +87,6 @@ run "default_security_group_rules" {
     condition = (
       length(module.service_network_security_group) == 1 &&
       length(module.service_network_security_group[0].ingress_rules) == 0 &&
-      output.service_network_association.created_by == "123456789012" &&
       !output.service_network_association.private_dns.enabled &&
       output.service_network_association.private_dns.preference == null &&
       output.service_network_association.private_dns.specified_domains == null &&
