@@ -151,7 +151,7 @@ A VPC supports one service network association. Up to five security groups can b
 | <a name="output_region"></a> [region](#output\_region) | The AWS region this module resources resides in. |
 | <a name="output_resource_group"></a> [resource\_group](#output\_resource\_group) | The resource group created to manage resources in this module. |
 | <a name="output_route53_resolver"></a> [route53\_resolver](#output\_route53\_resolver) | The configuration for Route53 Resolver in the VPC. |
-| <a name="output_service_network_association"></a> [service\_network\_association](#output\_service\_network\_association) | The VPC Lattice service network association, including its dedicated and attached security groups. Null when disabled. |
+| <a name="output_service_network_association"></a> [service\_network\_association](#output\_service\_network\_association) | The VPC Lattice service network association, including its creator account (`created_by`), security groups, and private DNS settings from the resource. DNS preference and specified domains are null when no DNS options exist. Null when the association is disabled. |
 | <a name="output_tenancy"></a> [tenancy](#output\_tenancy) | A tenancy option for instances launched into the VPC. |
 | <a name="output_vpn_gateway"></a> [vpn\_gateway](#output\_vpn\_gateway) | The configuration for the virtual private gateway of the VPC.<br/>    `id` - The ID of the Virtual Private Gateway.<br/>    `arn` - The ARN of the Virtual Private Gateway.<br/>    `asn` - The Autonomous System Number (ASN) for the Amazon side of the gateway. By default the virtual private gateway is created with the current default Amazon ASN. |
 <!-- END_TF_DOCS -->
