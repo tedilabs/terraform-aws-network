@@ -164,6 +164,98 @@ variable "route53_resolver" {
   nullable = false
 }
 
+variable "service_network_association" {
+  description = <<EOF
+  (Optional) The VPC Lattice service network association for the VPC. The service network must be owned by the VPC account or shared with it through AWS RAM. Defaults to `null`, which disables the association and its security group. `service_network_association` as defined below.
+    (Required) `service_network` - The ID or ARN of the service network. Use the ARN for cross-account associations.
+    (Optional) `name` - The name tag of the association. Defaults to `{name}/service-network`.
+    (Optional) `default_security_group` - The configuration of a dedicated security group for the association, separate from the VPC's default security group. `default_security_group` as defined below.
+      (Optional) `enabled` - Whether to create and attach the dedicated security group. Defaults to `true`.
+      (Optional) `name` - The name of the security group. Defaults to `{name}/service-network`.
+      (Optional) `description` - The description of the security group. Defaults to `Managed by Terraform.`.
+      (Optional) `ingress_rules` - A list of ingress rules allowing clients to access service network listener ports. Defaults to `[]`, which allows no inbound traffic through this security group. Each block of `ingress_rules` as defined below.
+        (Optional) `id` - The ID of the ingress rule, used internally within Terraform. Defaults to `service-network-ingress-{index}`.
+        (Optional) `description` - The description of the rule. Defaults to `Managed by Terraform.`.
+        (Required) `protocol` - The protocol to match. Use `-1` for all protocols and ports; supplied port values are ignored for this protocol.
+        (Optional) `from_port` - The start of the TCP/UDP port range, or an ICMP/ICMPv6 type. Required for TCP and UDP; omit for protocol `-1`.
+        (Optional) `to_port` - The end of the TCP/UDP port range, or an ICMP/ICMPv6 code. Required for TCP and UDP; omit for protocol `-1`.
+        (Optional) `ipv4_cidrs` - The IPv4 network ranges to allow, in CIDR notation.
+        (Optional) `ipv6_cidrs` - The IPv6 network ranges to allow, in CIDR notation.
+        (Optional) `prefix_lists` - The prefix list IDs to allow.
+        (Optional) `security_groups` - The source security group IDs to allow.
+        (Optional) `self` - Whether the security group itself is allowed as a source. Defaults to `false`.
+    (Optional) `security_groups` - A set of additional security group IDs in this VPC to attach to the association. At most five security groups can be attached, including the dedicated security group. Once attached, removing all security groups requires recreating the association.
+    (Optional) `private_dns` - The private DNS configuration for the association. `private_dns` as defined below.
+      (Optional) `enabled` - Whether private DNS is enabled. Defaults to `false`.
+      (Optional) `preference` - Which private domains to associate with the VPC. Valid values are `ALL_DOMAINS`, `VERIFIED_DOMAINS_ONLY`, `SPECIFIED_DOMAINS_ONLY`, `VERIFIED_DOMAINS_AND_SPECIFIED_DOMAINS`. Defaults to `ALL_DOMAINS`.
+      (Optional) `specified_domains` - A set of private domains. Required for preferences containing `SPECIFIED_DOMAINS`; must be empty for other preferences. Defaults to `[]`.
+    (Optional) `tags` - A map of tags to add to the association and its dedicated security group.
+  EOF
+  type = object({
+    service_network = string
+    name            = optional(string)
+    default_security_group = optional(object({
+      enabled     = optional(bool, true)
+      name        = optional(string)
+      description = optional(string, "Managed by Terraform.")
+      ingress_rules = optional(list(object({
+        id              = optional(string)
+        description     = optional(string, "Managed by Terraform.")
+        protocol        = string
+        from_port       = optional(number)
+        to_port         = optional(number)
+        ipv4_cidrs      = optional(list(string), [])
+        ipv6_cidrs      = optional(list(string), [])
+        prefix_lists    = optional(list(string), [])
+        security_groups = optional(list(string), [])
+        self            = optional(bool, false)
+      })), [])
+    }), {})
+    security_groups = optional(set(string), [])
+    private_dns = optional(object({
+      enabled           = optional(bool, false)
+      preference        = optional(string, "ALL_DOMAINS")
+      specified_domains = optional(set(string), [])
+    }), {})
+    tags = optional(map(string), {})
+  })
+  default  = null
+  nullable = true
+
+  validation {
+    condition = var.service_network_association == null ? true : (
+      can(regex("^sn-[0-9a-z]{17}$", var.service_network_association.service_network)) || try(
+        provider::aws::arn_parse(var.service_network_association.service_network).service == "vpc-lattice" &&
+        can(regex("^servicenetwork/sn-[0-9a-z]{17}$", provider::aws::arn_parse(var.service_network_association.service_network).resource)),
+        false,
+      )
+    )
+    error_message = "`service_network` must be a service network ID or ARN. Use the ARN for cross-account associations."
+  }
+  validation {
+    condition = var.service_network_association == null ? true : (
+      length(var.service_network_association.security_groups) + (var.service_network_association.default_security_group.enabled ? 1 : 0) <= 5
+    )
+    error_message = "At most five security groups can be attached, including the default security group when enabled."
+  }
+  validation {
+    condition = var.service_network_association == null ? true : contains([
+      "ALL_DOMAINS", "VERIFIED_DOMAINS_ONLY", "SPECIFIED_DOMAINS_ONLY", "VERIFIED_DOMAINS_AND_SPECIFIED_DOMAINS",
+    ], var.service_network_association.private_dns.preference)
+    error_message = "Valid values for `private_dns.preference` are `ALL_DOMAINS`, `VERIFIED_DOMAINS_ONLY`, `SPECIFIED_DOMAINS_ONLY`, `VERIFIED_DOMAINS_AND_SPECIFIED_DOMAINS`."
+  }
+  validation {
+    condition = var.service_network_association == null ? true : (
+      !var.service_network_association.private_dns.enabled ? true : (
+        contains(["SPECIFIED_DOMAINS_ONLY", "VERIFIED_DOMAINS_AND_SPECIFIED_DOMAINS"], var.service_network_association.private_dns.preference)
+        ? length(var.service_network_association.private_dns.specified_domains) > 0
+        : length(var.service_network_association.private_dns.specified_domains) == 0
+      )
+    )
+    error_message = "When private DNS is enabled, `specified_domains` must be non-empty for specified-domain preferences and empty for other preferences."
+  }
+}
+
 variable "default_network_acl" {
   description = <<EOF
   (Optional) The configuration for the default Network ACL of the VPC. `default_network_acl` as defined below.

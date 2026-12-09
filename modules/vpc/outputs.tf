@@ -178,6 +178,26 @@ output "route53_resolver" {
   }
 }
 
+output "service_network_association" {
+  description = "The VPC Lattice service network association, including its security groups and private DNS settings from the resource. DNS preference and specified domains are null when no DNS options exist. Null when the association is disabled."
+  value = (var.service_network_association != null
+    ? {
+      id                     = aws_vpclattice_service_network_vpc_association.this[0].id
+      arn                    = aws_vpclattice_service_network_vpc_association.this[0].arn
+      status                 = aws_vpclattice_service_network_vpc_association.this[0].status
+      service_network        = aws_vpclattice_service_network_vpc_association.this[0].service_network_identifier
+      default_security_group = one(module.service_network_security_group[*].id)
+      security_groups        = aws_vpclattice_service_network_vpc_association.this[0].security_group_ids
+      private_dns = {
+        enabled           = aws_vpclattice_service_network_vpc_association.this[0].private_dns_enabled
+        preference        = one(aws_vpclattice_service_network_vpc_association.this[0].dns_options[*].private_dns_preference)
+        specified_domains = one(aws_vpclattice_service_network_vpc_association.this[0].dns_options[*].private_dns_specified_domains)
+      }
+    }
+    : null
+  )
+}
+
 output "default_network_acl" {
   description = <<EOF
   The configuration for the default Network ACL of the VPC.
