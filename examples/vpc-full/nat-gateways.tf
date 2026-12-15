@@ -4,7 +4,7 @@
 
 module "elastic_ip" {
   source  = "tedilabs/ipam/aws//modules/elastic-ip"
-  version = "~> 0.4.0"
+  version = "~> 0.5.2"
 
   name = "nat-gw-test-public/az2"
   type = "AMAZON"
