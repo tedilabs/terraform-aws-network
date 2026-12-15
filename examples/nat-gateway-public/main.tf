@@ -20,7 +20,7 @@ data "aws_subnets" "default" {
 
 module "elastic_ip" {
   source  = "tedilabs/ipam/aws//modules/elastic-ip"
-  version = "~> 0.4.0"
+  version = "~> 0.5.2"
 
   name = "nat-gw-public"
   type = "AMAZON"
